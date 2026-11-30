@@ -111,7 +111,7 @@ php artisan license:keygen --out=E:\my-keys
 | مدیر سیستم رمزش را فراموش کرده | مدیر سیستم دیگر از «تنظیمات ← کاربران» رمز را نو می‌کند؛ اگر هیچ مدیری نیست: `tools\check.bat` و رفع خودکار (حساب مدیر با رمز تازه می‌سازد) |
 | «فایل لایسنس معتبر نیست» | فایل دست خورده یا با کلید دیگری ساخته شده؛ فایل را دوباره بفرستید |
 | «برای نصب دیگری صادر شده است» | شناسه‌ی نصب را از «تنظیمات ← لایسنس» دوباره بفرستید |
-| پشتیبان با کاربر محدود خطای دسترسی (routines / metadata / LOCK) می‌دهد | این حالت روی کامپیوتر توسعه آزمایش نشده است. با `root`: `GRANT SELECT ON mysql.proc TO 'maktab_app'@'localhost'; FLUSH PRIVILEGES;` و دوباره `toolsackup.bat` |
+| پشتیبان با کاربر محدود خطای دسترسی (routines / metadata / LOCK) می‌دهد | این حالت روی کامپیوتر توسعه آزمایش نشده است. با `root`: `GRANT SELECT ON mysql.proc TO 'maktab_app'@'localhost'; FLUSH PRIVILEGES;` و دوباره `tools\backup.bat` |
 | `school:update` می‌گوید پشتیبان گرفته نشد | `MYSQL_BIN` در `.env` و جای خالی دیسک؛ `tools\check.bat` |
 | بعد از به‌روزرسانی صفحه‌ها خطا می‌دهند | `tools\check.bat` و رفع خودکار؛ اگر حل نشد، برگشت (بخش ۵) و `storage\logs` را برای برنامه‌نویس بفرستید |
 | بقیه | README بخش ۱۱ |
