@@ -11,6 +11,7 @@ use App\Models\Section;
 use App\Models\TeacherAssignment;
 use App\Models\TimetableEntry;
 use App\Models\User;
+use App\Services\CourseScheduleService;
 use App\Support\SchoolCalendar;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ use RuntimeException;
 
 /**
  * فقط برای توسعه و آزمایش (مرحله‌ی ۱۵): ساعت‌های پیش‌فرض صبح و بعدازظهر، یک اتاق برای هر بخش و یک لابراتوار،
- * و تقسیم اوقات نمونه برای همه‌ی بخش‌های سال جاری — بدون تداخل معلم و اتاق (معلم مشغول ← خانه بدون معلم).
+ * و تقسیم اوقات نمونه برای همه‌ی بخش‌های سال جاری — بدون تداخل معلم و اتاق، با هم و با کورس‌های تقویتی (مشغول ← خانه بدون معلم/اتاق).
  * اگر تقسیم اوقاتی وجود داشته باشد، هیچ کاری نمی‌کند.
  */
 class DemoTimetableSeeder extends Seeder
@@ -55,6 +56,7 @@ class DemoTimetableSeeder extends Seeder
             }
 
             $days = SchoolCalendar::schoolDays();
+            $courses = app(CourseScheduleService::class); // معلم و اتاقی که در وقت کورس تقویتی گرفته است، در تقسیم اوقات گذاشته نمی‌شود
             $busy = [];   // "staff|day|period" و "room|day|period"
             foreach ($sections as $s => $section) {
                 $subjects = $section->gradeLevel->subjects->pluck('id')->values();
@@ -68,10 +70,11 @@ class DemoTimetableSeeder extends Seeder
                     foreach ($periods as $period) {
                         $subject = $subjects[$n++ % $subjects->count()];
                         $staff = $teachers[$subject] ?? null;
-                        if ($staff && isset($busy["s|$staff|$day|{$period->id}"])) {
+                        if ($staff && (isset($busy["s|$staff|$day|{$period->id}"]) || $courses->blockingGroup($year, $day, $period, $staff, null))) {
                             $staff = null;
                         }
-                        $room = isset($busy["r|{$rooms[$section->id]}|$day|{$period->id}"]) ? null : $rooms[$section->id];
+                        $room = isset($busy["r|{$rooms[$section->id]}|$day|{$period->id}"]) || $courses->blockingGroup($year, $day, $period, null, $rooms[$section->id])
+                            ? null : $rooms[$section->id];
                         $entry = new TimetableEntry(['subject_id' => $subject, 'staff_id' => $staff, 'room_id' => $room]);
                         $entry->forceFill([
                             'academic_year_id' => $year->id, 'section_id' => $section->id, 'day' => $day, 'period_id' => $period->id,

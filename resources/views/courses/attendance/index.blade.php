@@ -21,7 +21,7 @@
                                 <div class="flex-grow-1">
                                     <div class="fw-bold">{{ $group->course->name }}</div>
                                     <div class="small">{{ $group->name }} · {{ $group->shift->label() }}</div>
-                                    <div class="small text-secondary">{{ $group->teacher?->full_name ?? '—' }}@if ($group->schedule) · {{ $group->schedule }}@endif</div>
+                                    <div class="small text-secondary">{{ $group->teacher?->full_name ?? '—' }}@if ($group->schedule_label !== '') · {{ $group->schedule_label }}@endif</div>
                                 </div>
                                 <span @class(['badge', 'text-bg-success' => $done, 'text-bg-light border' => ! $done])>{{ $done ? __('courses.taken') : __('courses.not_taken') }}</span>
                             </div>

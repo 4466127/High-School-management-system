@@ -6,17 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Room;
 use App\Models\Staff;
+use App\Services\CourseScheduleService;
 use App\Services\TimetableService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
  * جدول هفته‌ی یک معلم یا یک اتاق (مرحله‌ی ۱۵).
+ * کورس‌های تقویتی که همین اتاق یا معلم را می‌گیرند زیر جدول دیده می‌شوند (2.2.0).
  * معلم: timetable.manage هر معلم؛ معلمی که حسابش به پرونده‌ی کارمند وصل است فقط جدول خودش. اتاق: فقط timetable.manage.
  */
 class WeeklyViewController extends Controller
 {
-    public function __construct(private readonly TimetableService $timetable) {}
+    public function __construct(private readonly TimetableService $timetable, private readonly CourseScheduleService $courseGroups) {}
 
     public function teachers(Request $request): View
     {
@@ -53,6 +55,7 @@ class WeeklyViewController extends Controller
             'periods' => $this->timetable->periodsFor($cells),
             'days' => $this->timetable->days(),
             'hours' => collect($cells)->flatten()->count(),
+            'courses' => $year && $current ? $this->courseGroups->groupsUsing($current, $year) : collect(),
             'canManage' => TimetableController::canManage($request->user()),
             'print' => $request->boolean('print'),
         ]);

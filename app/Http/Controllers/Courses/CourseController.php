@@ -12,6 +12,7 @@ use App\Models\AcademicYear;
 use App\Models\Course;
 use App\Models\CourseGroup;
 use App\Models\Enrollment;
+use App\Models\Room;
 use App\Models\Section;
 use App\Models\Staff;
 use App\Services\CourseLedgerService;
@@ -21,11 +22,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** فهرست کورس‌ها، ثبت و ویرایش، صفحه‌ی کورس (گروه‌ها، اشتراک‌کنندگان، حاضری، خلاصه‌ی مالی). */
 class CourseController extends Controller
 {
+    /** روزهای هفته برای گروه کورس (کورس می‌تواند در رخصتی هفته هم باشد) */
+    private const WEEK = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+
     public function __construct(
         private readonly CourseService $courses,
         private readonly CourseLedgerService $ledger,
@@ -92,7 +97,7 @@ class CourseController extends Controller
     {
         Gate::authorize('view', $course);
         $user = $request->user();
-        $course->load(['groups.teacher', 'groups.participants.student', 'creator']);
+        $course->load(['groups.teacher', 'groups.room', 'groups.participants.student', 'creator']);
 
         $data = [
             'course' => $course,
@@ -101,6 +106,7 @@ class CourseController extends Controller
             'attendance' => $this->courses->attendanceTotals($course),
             'summary' => $user->can('ledger', Course::class) ? $this->ledger->summary($course) : null,
             'teachers' => collect(),
+            'rooms' => collect(),
             'sections' => collect(),
             'sectionStudents' => collect(),
             'pickSection' => null,
@@ -108,6 +114,7 @@ class CourseController extends Controller
 
         if ($data['canManage']) {
             $data['teachers'] = $this->teacherOptions();
+            $data['rooms'] = Room::where('is_active', true)->orderBy('name')->pluck('name', 'id');
             [$data['sections'], $data['pickSection'], $data['sectionStudents']] = $this->studentPicker($request, $course);
         }
 
@@ -136,9 +143,22 @@ class CourseController extends Controller
             'name' => ['required', 'string', 'max:100', Rule::unique('course_groups', 'name')->where('course_id', $course->id)->ignore($group?->id)],
             'shift' => ['required', Rule::enum(Shift::class)],
             'staff_id' => ['nullable', 'integer', Rule::exists('staff', 'id')->whereNull('deleted_at')],
+            'days' => ['nullable', 'array'],
+            'days.*' => ['string', Rule::in(self::WEEK)],
+            'start_time' => ['nullable', 'required_with:days,end_time', 'date_format:H:i'],
+            'end_time' => ['nullable', 'required_with:days,start_time', 'date_format:H:i', 'after:start_time'],
+            'room_id' => ['nullable', 'integer', Rule::exists('rooms', 'id')->where('is_active', true)],
             'schedule' => ['nullable', 'string', 'max:150'],
             'is_active' => ['nullable', 'boolean'],
         ], [], __('courses.attributes'));
+        if (($data['start_time'] ?? null) && empty($data['days'])) {
+            throw ValidationException::withMessages(['days' => __('courses.days_required')]);
+        }
+        $data['days'] = ! empty($data['days']) ? array_values(array_intersect(self::WEEK, $data['days'])) : null;
+        $data['start_time'] = isset($data['start_time']) ? $data['start_time'].':00' : null;
+        $data['end_time'] = isset($data['end_time']) ? $data['end_time'].':00' : null;
+        $data['room_id'] = ! empty($data['room_id']) ? (int) $data['room_id'] : null;
+        $data['staff_id'] = ! empty($data['staff_id']) ? (int) $data['staff_id'] : null;
         $data['is_active'] = $request->boolean('is_active', $group === null);
 
         return $data;

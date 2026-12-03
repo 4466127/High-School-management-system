@@ -36,12 +36,43 @@
             {{ __('timetable.no_'.$kind.'s') }}
             @if ($kind === 'room' && $canManage)<div class="mt-2"><a href="{{ route('timetable.setup.index') }}">{{ __('timetable.go_setup') }}</a></div>@endif
         </div>
-    @elseif ($grid === [])
-        <div class="card card-body text-center text-secondary py-5">{{ __('timetable.'.$kind.'_empty', ['name' => $name]) }}</div>
     @else
-        <div class="small mb-2">{{ __('timetable.hours_per_week', ['count' => \App\Support\Digits::toPersian((string) $hours)]) }}</div>
-        <div @class(['card' => ! $print, 'print-landscape' => $print])>
-            @include('timetable._grid', ['mode' => $kind, 'editable' => false])
-        </div>
+        @if ($grid === [])
+            <div class="card card-body text-center text-secondary py-5">{{ __('timetable.'.$kind.'_empty', ['name' => $name]) }}</div>
+        @else
+            <div class="small mb-2">{{ __('timetable.hours_per_week', ['count' => \App\Support\Digits::toPersian((string) $hours)]) }}</div>
+            <div @class(['card' => ! $print, 'print-landscape' => $print])>
+                @include('timetable._grid', ['mode' => $kind, 'editable' => false])
+            </div>
+        @endif
+
+        @if ($courses->isNotEmpty())
+            <h2 class="h6 fw-bold mt-4 mb-1"><i class="fa-solid fa-chalkboard-user noprint" aria-hidden="true"></i> {{ __('timetable.courses_title') }}</h2>
+            @unless ($print)<div class="small text-secondary mb-2">{{ __('timetable.courses_hint') }}</div>@endunless
+            <div @class(['card' => ! $print])>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>{{ __('timetable.course_group') }}</th>
+                            <th>{{ __('timetable.course_days') }}</th>
+                            <th>{{ __('timetable.course_time') }}</th>
+                            <th>{{ $kind === 'room' ? __('courses.teacher') : __('courses.room') }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach ($courses as $g)
+                            <tr>
+                                <td class="fw-medium">{{ $g->label }}</td>
+                                <td>{{ collect($g->days)->map(fn ($d) => __('school.weekdays.'.$d))->join('، ') }}</td>
+                                <td class="text-nowrap">{{ \App\Support\Clock::range($g->start_time, $g->end_time) }}</td>
+                                <td>{{ ($kind === 'room' ? $g->teacher?->full_name : $g->room?->name) ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
     @endif
 @endsection

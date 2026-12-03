@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 /** کورس‌ها، گروه‌ها، اشتراک‌کنندگان و حاضری کورس. هر نوشتن داخل transaction و با ثبت رویداد. */
 class CourseService
 {
-    public function __construct(private readonly ActivityLogger $logger) {}
+    public function __construct(private readonly ActivityLogger $logger, private readonly CourseScheduleService $schedule) {}
 
     public function saveCourse(?Course $course, array $data, User $user): Course
     {
@@ -37,6 +37,10 @@ class CourseService
 
             $course->fill($data);
             [$old, $new] = ModelChanges::capture($course);
+            // مدت یا وضعیت تازه نباید گروه‌های کورس را با تقسیم اوقات یا کورس دیگر هم‌زمان کند
+            if ($course->isDirty(['start_date', 'end_date', 'status'])) {
+                $course->groups()->get()->each(fn (CourseGroup $g) => $this->schedule->ensureFree($g, $course));
+            }
             $course->save();
             if ($new !== []) {
                 $this->logger->log('course.updated', $course, $course->name, $old, $new, $user);
@@ -53,6 +57,7 @@ class CourseService
             $created = ! $group->exists;
             $group->fill($data);
             [$old, $new] = ModelChanges::capture($group);
+            $this->schedule->ensureFree($group, $course);
             $group->save();
             $group->setRelation('course', $course);
 

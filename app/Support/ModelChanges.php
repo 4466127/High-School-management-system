@@ -31,6 +31,7 @@ final class ModelChanges
         return match (true) {
             $value instanceof DateTimeInterface => $value->format('Y-m-d'),
             $value instanceof BackedEnum => $value->value,
+            is_array($value) && array_is_list($value) && array_filter($value, 'is_array') === [] => implode('، ', $value),
             default => $value,
         };
     }

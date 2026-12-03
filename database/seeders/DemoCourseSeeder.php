@@ -7,10 +7,12 @@ use App\Enums\CourseChannel;
 use App\Enums\CourseEntryType;
 use App\Enums\CourseSeason;
 use App\Enums\CourseStatus;
+use App\Enums\RoomType;
 use App\Enums\Shift;
 use App\Models\AcademicYear;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Room;
 use App\Models\Staff;
 use App\Models\User;
 use App\Services\AttendanceService;
@@ -44,14 +46,19 @@ class DemoCourseSeeder extends Seeder
         $today = AttendanceService::today();
         $students = Enrollment::query()->where('academic_year_id', $year->id)->where('status', 'active')->inRandomOrder(11)->limit(24)->pluck('student_id')->all();
 
+        // اتاق‌های کورس (2.2.0): تقسیم اوقات نمونه (DemoTimetableSeeder) این اتاق‌ها و معلمان را در وقت کورس نمی‌گیرد
+        $courseRoom = Room::firstOrCreate(['name' => 'صنف کورس‌ها'], ['type' => RoomType::Classroom, 'capacity' => 25, 'notes' => 'نمونه']);
+        $computerRoom = Room::firstOrCreate(['name' => 'اتاق کامپیوتر'], ['type' => RoomType::Computer, 'capacity' => 20, 'notes' => 'نمونه']);
+        $weekdays = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday'];
+
         // ---- کورس انگلیسی (زمستانی، دو نوبت)
         $english = $courses->saveCourse(null, [
             'name' => 'کورس زمستانی انگلیسی', 'field' => 'انگلیسی', 'season' => CourseSeason::Winter,
             'start_date' => $today->subDays(20)->toDateString(), 'end_date' => $today->addDays(60)->toDateString(),
             'status' => CourseStatus::Active, 'description' => 'با کمک مردم قریه؛ سطح مبتدی و متوسط.',
         ], $admin);
-        $morning = $courses->saveGroup($english, null, ['name' => 'سطح مبتدی', 'shift' => Shift::Morning, 'staff_id' => $teachers[0]->id, 'schedule' => 'شنبه تا چهارشنبه، ۸ تا ۱۰', 'is_active' => true], $admin);
-        $afternoon = $courses->saveGroup($english, null, ['name' => 'سطح متوسط', 'shift' => Shift::Afternoon, 'staff_id' => $teachers[1]->id, 'schedule' => 'شنبه تا چهارشنبه، ۲ تا ۴', 'is_active' => true], $admin);
+        $morning = $courses->saveGroup($english, null, ['name' => 'سطح مبتدی', 'shift' => Shift::Morning, 'staff_id' => $teachers[0]->id, 'days' => $weekdays, 'start_time' => '08:00:00', 'end_time' => '09:20:00', 'room_id' => $courseRoom->id, 'is_active' => true], $admin);
+        $afternoon = $courses->saveGroup($english, null, ['name' => 'سطح متوسط', 'shift' => Shift::Afternoon, 'staff_id' => $teachers[1]->id, 'days' => $weekdays, 'start_time' => '14:00:00', 'end_time' => '15:30:00', 'room_id' => $courseRoom->id, 'is_active' => true], $admin);
         $courses->addStudents($morning, array_slice($students, 0, 10), $english->start_date->toDateString(), $admin);
         $courses->addStudents($afternoon, array_slice($students, 10, 8), $english->start_date->toDateString(), $admin);
         $courses->addExternal($afternoon, ['name' => 'فریدون رحیمی', 'father_name' => 'عبدالکریم', 'phone' => '0700000001', 'gender' => 'male', 'joined_on' => $english->start_date->toDateString()], $admin);
@@ -62,7 +69,7 @@ class DemoCourseSeeder extends Seeder
             'start_date' => $today->subDays(10)->toDateString(), 'end_date' => null, 'status' => CourseStatus::Active,
             'description' => 'آشنایی با Word و Excel؛ بعد از ظهر.',
         ], $admin);
-        $pc = $courses->saveGroup($computer, null, ['name' => 'گروه اول', 'shift' => Shift::Afternoon, 'staff_id' => ($teachers[2] ?? $teachers[0])->id, 'schedule' => 'یکشنبه و سه‌شنبه، ۱ تا ۳', 'is_active' => true], $admin);
+        $pc = $courses->saveGroup($computer, null, ['name' => 'گروه اول', 'shift' => Shift::Afternoon, 'staff_id' => ($teachers[2] ?? $teachers[0])->id, 'days' => ['sunday', 'tuesday'], 'start_time' => '13:00:00', 'end_time' => '14:20:00', 'room_id' => $computerRoom->id, 'is_active' => true], $admin);
         $courses->addStudents($pc, array_slice($students, 18, 6), $computer->start_date->toDateString(), $admin);
         $courses->addExternal($pc, ['name' => 'مریم سادات', 'father_name' => 'سید احمد', 'gender' => 'female', 'joined_on' => $computer->start_date->toDateString()], $admin);
 

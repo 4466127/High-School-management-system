@@ -21,11 +21,12 @@ use Illuminate\Validation\ValidationException;
 /**
  * تقسیم اوقات (مرحله‌ی ۱۵). هر خانه = بخش + روز + ساعت ← مضمون، معلم، اتاق.
  * جلوگیری از تداخل: معلم یا اتاق در همان سال، روز و ساعت فقط یک جا (اینجا با پیام روشن، در پایگاه داده با کلید یکتا).
+ * کورس تقویتی با روز، وقت و اتاق/معلم (CourseScheduleService) هم همان اتاق و معلم را می‌بندد.
  * مضمون باید از مضامین صنف بخش باشد؛ ساعت باید از نوبت همان بخش و درسی (نه تفریح) باشد.
  */
 class TimetableService
 {
-    public function __construct(private readonly ActivityLogger $logger) {}
+    public function __construct(private readonly ActivityLogger $logger, private readonly CourseScheduleService $courses) {}
 
     /** @return list<string> */
     public function days(): array
@@ -198,6 +199,12 @@ class TimetableService
                 if (! empty($data['room_id']) && ($busy = $slot()->where('room_id', $data['room_id'])->first())) {
                     throw ValidationException::withMessages(['room_id' => __('timetable.room_busy', ['section' => $busy->section->label])]);
                 }
+                // کورس تقویتی که در همین روز و وقت همین اتاق یا معلم را گرفته است
+                $course = $this->courses->blockingGroup($section->academicYear, $day, $period,
+                    ! empty($data['staff_id']) ? (int) $data['staff_id'] : null, ! empty($data['room_id']) ? (int) $data['room_id'] : null);
+                if ($course) {
+                    throw ValidationException::withMessages([$course['field'] => $course['message']]);
+                }
 
                 $entry = TimetableEntry::query()->with(['subject', 'teacher', 'room'])
                     ->where('section_id', $section->id)->where('day', $day)->where('period_id', $period->id)->lockForUpdate()->first()
@@ -255,13 +262,15 @@ class TimetableService
             $taken = TimetableEntry::where('section_id', $to->id)->get()->map(fn ($e) => $e->day.'|'.$e->period_id)->all();
             $teachers = $this->defaultTeachers($to);
             $count = 0;
-            foreach (TimetableEntry::where('section_id', $from->id)->get() as $e) {
+            $to->loadMissing('academicYear');
+            foreach (TimetableEntry::with('period')->where('section_id', $from->id)->get() as $e) {
                 if (in_array($e->day.'|'.$e->period_id, $taken, true)) {
                     continue;
                 }
                 $staff = $teachers[$e->subject_id] ?? null;
                 $busy = $staff && TimetableEntry::where('academic_year_id', $to->academic_year_id)
-                    ->where('day', $e->day)->where('period_id', $e->period_id)->where('staff_id', $staff)->exists();
+                    ->where('day', $e->day)->where('period_id', $e->period_id)->where('staff_id', $staff)->exists()
+                    || ($staff && $this->courses->blockingGroup($to->academicYear, $e->day, $e->period, $staff, null)); // معلم در کورس
                 $copy = new TimetableEntry(['subject_id' => $e->subject_id, 'staff_id' => $busy ? null : $staff]);
                 $copy->forceFill([
                     'academic_year_id' => $to->academic_year_id, 'section_id' => $to->id, 'day' => $e->day, 'period_id' => $e->period_id,

@@ -4,6 +4,7 @@
     $m = fn (int $cents) => \App\Support\Money::format(\App\Support\Money::fromCents($cents));
     $groupOptions = $course->groups->mapWithKeys(fn ($g) => [$g->id => $g->name.' ('.$g->shift->label().')'])->all();
     $teacherOptions = $teachers->mapWithKeys(fn ($s) => [$s->id => $s->full_name.' — '.$s->staff_type->label()])->all();
+    $roomOptions = $rooms->all();
 @endphp
 
 @section('content')
@@ -65,7 +66,7 @@
                                 <td class="fw-medium">{{ $group->name }}@unless ($group->is_active) <span class="badge text-bg-light border">{{ __('courses.inactive') }}</span>@endunless</td>
                                 <td>{{ $group->shift->label() }}</td>
                                 <td>{{ $group->teacher?->full_name ?? '—' }}</td>
-                                <td class="small">{{ $group->schedule }}</td>
+                                <td class="small">{{ $group->schedule_label }}</td>
                                 <td class="text-center">@fa($group->participants->where('status', \App\Enums\ParticipantStatus::Active)->count())</td>
                                 <td class="text-end text-nowrap">
                                     @can('viewAttendance', [\App\Models\Course::class, $group])

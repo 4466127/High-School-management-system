@@ -34,7 +34,7 @@ class CourseAttendanceController extends Controller
         $day = $date->format('Y-m-d');
 
         $groups = CourseGroup::query()
-            ->with(['course', 'teacher'])
+            ->with(['course', 'teacher', 'room'])
             ->withCount('activeParticipants')
             ->where('is_active', true)
             ->whereHas('course', fn ($q) => $q->whereIn('status', [CourseStatus::Active, CourseStatus::Planned])

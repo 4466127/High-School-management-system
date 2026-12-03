@@ -94,6 +94,7 @@ erDiagram
 erDiagram
     courses ||--o{ course_groups : ""
     staff |o--o{ course_groups : "معلم گروه"
+    rooms |o--o{ course_groups : "اتاق گروه"
     course_groups ||--o{ course_participants : ""
     students |o--o{ course_participants : "اختیاری"
     course_groups ||--o{ course_sessions : ""
@@ -210,7 +211,7 @@ erDiagram
 
 **courses** — `name`, `field` (رشته), `season` (winter / school_year / summer), `start_date`, `end_date` (اختیاری), `status` (planned / active / finished / cancelled), `description`, `created_by`
 
-**course_groups** — `course_id`, `name` (یکتا در کورس), `shift` (morning / afternoon), `staff_id` (→ staff، معلم گروه، اختیاری), `schedule` (روزها و ساعت), `is_active`
+**course_groups** — `course_id`, `name` (یکتا در کورس), `shift` (morning / afternoon), `staff_id` (→ staff، معلم گروه، اختیاری), `days` (json، روزهای هفته؛ 2.2.0), `start_time`, `end_time`, `room_id` (→ rooms، اختیاری؛ 2.2.0), `schedule` (یادداشت آزاد وقت), `is_active`. گروه فعال با روز و وقت در کورس پلان‌شده/در جریان، اتاق و معلمش را در همان وقت از تقسیم اوقات و کورس‌های دیگر می‌بندد (`CourseScheduleService`؛ فقط وقتی مدت کورس با سال تحصیلی هم‌پوشانی دارد)
 
 **course_participants** — `course_group_id`, `student_id` (اختیاری؛ دانش‌آموز مکتب), `name`, `father_name`, `phone`, `gender` (برای فرد بیرونی), `joined_on`, `status` (active / left / completed), `note`. یکتا: (`course_group_id`, `student_id`)؛ یک دانش‌آموز در یک کورس فقط یک بار (در Service).
 
