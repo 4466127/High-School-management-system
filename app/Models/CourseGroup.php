@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\ParticipantStatus;
 use App\Enums\CourseStatus;
+use App\Enums\ParticipantStatus;
 use App\Enums\Shift;
 use App\Support\Clock;
 use Illuminate\Database\Eloquent\Attributes\Fillable;

@@ -35,10 +35,10 @@ use Tests\TestCase;
 class RouteSweepTest extends TestCase
 {
     /** مسیرهایی که هر کاربر وارد شده (حتی بی‌نقش) باز می‌کند */
-    private const OPEN_TO_ANY_USER = ['logout', 'password.edit', 'password.update', 'school.logo', 'announcements.index', 'announcements.show', 'announcements.attachment'];
+    private const OPEN_TO_ANY_USER = ['logout', 'password.edit', 'password.update', 'school.logo', 'announcements.index', 'announcements.show', 'announcements.attachment', 'app.manifest', 'app.icon'];
 
     /** مسیرهای عمومی (بی ورود) */
-    private const PUBLIC = ['login', 'login.store', 'setup.create', 'setup.store', 'school.logo'];
+    private const PUBLIC = ['login', 'login.store', 'setup.create', 'setup.store', 'school.logo', 'app.manifest', 'app.icon'];
 
     protected function setUp(): void
     {

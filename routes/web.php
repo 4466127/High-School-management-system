@@ -61,11 +61,16 @@ use App\Http\Controllers\Teaching\TeacherReportController;
 use App\Http\Controllers\Timetable\SetupController as TimetableSetupController;
 use App\Http\Controllers\Timetable\TimetableController;
 use App\Http\Controllers\Timetable\WeeklyViewController;
+use App\Http\Controllers\WebAppController;
 use App\Services\ImportService;
 use Illuminate\Support\Facades\Route;
 
 // لوگوی مکتب: برای همه (صفحه‌ی ورود هم نشان می‌دهد)
 Route::get('/school-logo', [SchoolSettingController::class, 'logo'])->name('school.logo');
+
+// افزودن به صفحه‌ی موبایل (Add to Home screen): manifest و آیکن، برای همه
+Route::get('/manifest.webmanifest', [WebAppController::class, 'manifest'])->name('app.manifest');
+Route::get('/app-icon-{size}.png', [WebAppController::class, 'icon'])->whereNumber('size')->name('app.icon');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
