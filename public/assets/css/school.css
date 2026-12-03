@@ -379,8 +379,16 @@ code { color: #9b3b5a; }
 .print-body { background: #fff; }
 .print-tools { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--hk-line); background: #f7f9fd; }
 .print-page { max-width: 210mm; margin: 0 auto; padding: 12mm; }
-.print-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 14px; }
+.print-head { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 14px; }
+.print-head-row { display: grid; grid-template-columns: 24mm 1fr 24mm; align-items: center; gap: 8px; }
+.print-head-side { display: flex; justify-content: flex-start; }
+.print-head-side-end { justify-content: flex-end; }
+.print-head-center { text-align: center; line-height: 1.6; }
+.print-school-logo { display: block; margin: 0 auto 4px; }
+.print-head-line { font-size: .9rem; font-weight: 500; }
 .print-school { font-size: 1.25rem; font-weight: 700; }
+.print-head-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: .875rem; }
+.print-head-meta:has(> :only-child) { justify-content: flex-end; }
 .signatures { display: flex; justify-content: space-between; gap: 24px; margin-top: 48px; }
 .signatures > div { flex: 1; text-align: center; border-top: 1px solid #000; padding-top: 6px; }
 
@@ -500,8 +508,8 @@ code { color: #9b3b5a; }
 }
 
 /* سربرگ: نشان دولت و لوگوی وزارت معارف (تنظیم official_logos) */
-.print-emblem { height: 15mm; width: auto; }
-.print-moe-logo { height: 15mm; width: auto; }
+.print-emblem { height: 20mm; width: auto; }
+.print-moe-logo { height: 20mm; width: auto; }
 
 /* ---------- فورم رسمی وزارت معارف: ترانسکریپ نمرات سه ساله (2.1.0) ---------- */
 .moe-sheet { font-size: 9pt; color: #000; line-height: 1.35; }
