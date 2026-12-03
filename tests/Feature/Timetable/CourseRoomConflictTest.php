@@ -110,10 +110,9 @@ class CourseRoomConflictTest extends ExamTestCase
             'name' => 'کورس زمستانی', 'field' => 'ریاضی', 'season' => CourseSeason::Winter,
             'start_date' => '2027-01-01', 'end_date' => '2027-02-28', 'status' => CourseStatus::Active,
         ]);
-        $this->group(['room_id' => $this->room->id], $winter)->assertSessionHasNoErrors();
-        $this->cell(['room_id' => $this->room->id])->assertSessionHasNoErrors();   // کورس در رخصتی، بیرون از سال تحصیلی
+        $this->group(['room_id' => $this->room->id, 'days' => ['monday']], $winter)->assertSessionHasNoErrors();
+        $this->cell(['room_id' => $this->room->id], $this->first, 'monday')->assertSessionHasNoErrors();   // کورس در رخصتی، بیرون از سال تحصیلی
 
-        $this->cell(['room_id' => $this->room->id, 'clear' => '1'])->assertSessionHasNoErrors();
         $this->group(['room_id' => $this->room->id, 'days' => ['saturday']])->assertSessionHasNoErrors();
         $this->cell(['room_id' => $this->room->id])->assertSessionHasErrors('room_id');
 
@@ -131,7 +130,7 @@ class CourseRoomConflictTest extends ExamTestCase
         $this->group(['room_id' => $this->room->id], $planned)->assertSessionHasNoErrors();   // لغوشده: بررسی نمی‌شود
 
         $this->actingAs($this->principal)->put(route('courses.list.update', $planned), [
-            'name' => $planned->name, 'field' => $planned->field, 'season' => 'school_year', 'start_date' => '2026-04-01', 'status' => 'active',
+            'name' => $planned->name, 'field' => $planned->field, 'season' => 'school_year', 'start_date' => '1405/01/12', 'status' => 'active',
         ])->assertSessionHasErrors('room_id');
         $this->assertSame(CourseStatus::Cancelled, $planned->fresh()->status);
     }
