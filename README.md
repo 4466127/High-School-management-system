@@ -272,15 +272,19 @@ notepad .env
 ```ini
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=http://localhost/maktab/public # در بخش ۶ به آدرس IP سرور عوض می‌شود
+APP_URL=http://localhost/maktab/public
 
 DB_DATABASE=maktab
 DB_USERNAME=maktab_app
-DB_PASSWORD=رمز-قوی-برنامه             # همان رمز قدم ۹
+DB_PASSWORD="رمز-قوی-برنامه"
 
 MYSQL_BIN=C:\xampp\mysql\bin
-BACKUP_COPY_TO=                         # اختیاری: مثلاً E:\maktab-backup (فلش)
+BACKUP_COPY_TO=
 ```
+- `APP_URL` در بخش ۶ به آدرس IP سرور عوض می‌شود.
+- `DB_PASSWORD` همان رمز قدم ۹ است؛ آن را **میان دو علامت `"`** بنویسید (اگر رمز `#` یا فاصله داشته باشد، بدون `"` خراب می‌شود).
+- `BACKUP_COPY_TO` اختیاری است، مثلاً `E:\maktab-backup` (فلش).
+- در فایل `.env` پشت مقدارها توضیح ننویسید.
 سپس:
 ```bat
 php artisan key:generate
