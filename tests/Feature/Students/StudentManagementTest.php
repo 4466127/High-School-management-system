@@ -39,7 +39,7 @@ class StudentManagementTest extends TestCase
 
     public function test_office_registers_student_with_guardian_photo_and_auto_admission_no(): void
     {
-        Student::factory()->create(['admission_no' => '41']);
+        Student::factory()->create(['admission_no' => '41']);   // نمبر قدیمی مسلسل در شکل سالانه حساب نمی‌شود
 
         $response = $this->actingAs($this->office)->post('/students', $this->validData([
             'photo' => UploadedFile::fake()->image('photo.jpg', 300, 300),
@@ -50,7 +50,7 @@ class StudentManagementTest extends TestCase
         $this->assertSame('احمد', $student->first_name);
         $response->assertRedirect(route('students.show', $student));
 
-        $this->assertSame('42', $student->admission_no);
+        $this->assertSame('405001', $student->admission_no, 'admission year 1405 + serial');
         $this->assertSame('2016-06-04', $student->birth_date->toDateString(), 'Jalali 1395/03/15 must be stored as Gregorian');
         $this->assertSame('0799 123 456', $student->phone, 'Persian digits must be normalized');
         $this->assertSame(StudentStatus::Active, $student->status);
