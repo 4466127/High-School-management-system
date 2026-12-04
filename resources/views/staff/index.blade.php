@@ -49,6 +49,7 @@
                 <thead>
                 <tr>
                     <th style="width: 56px"></th>
+                    <th>{{ __('staff.staff_no') }}</th>
                     <th>{{ __('students.full_name') }}</th>
                     <th>{{ __('staff.staff_type') }}</th>
                     <th>{{ __('staff.position') }}</th>
@@ -62,6 +63,7 @@
                 @forelse ($staff as $member)
                     <tr>
                         <td><x-avatar :src="$member->photo_path ? route('staff.photo', $member) : null" size="40" /></td>
+                        <td>@fa($member->staff_no ?? '—')</td>
                         <td>
                             <a href="{{ route('staff.show', $member) }}" class="fw-medium text-decoration-none">{{ $member->full_name }}</a>
                             @if ($member->father_name)<div class="small text-secondary">{{ __('staff.father_name') }}: {{ $member->father_name }}</div>@endif
@@ -80,7 +82,7 @@
                         <td class="text-end"><a href="{{ route('staff.show', $member) }}" class="btn btn-sm btn-outline-primary">{{ __('app.view') }}</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-secondary py-4">{{ __('app.no_records') }}</td></tr>
+                    <tr><td colspan="9" class="text-center text-secondary py-4">{{ __('app.no_records') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

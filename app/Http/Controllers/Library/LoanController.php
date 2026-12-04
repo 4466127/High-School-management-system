@@ -80,7 +80,7 @@ class LoanController extends Controller
         return Csv::download('library-loans.csv', array_values(__('library.loan_export_columns')), $rows);
     }
 
-    /** نمبر اساس دقیق ← مستقیم صفحه‌ی امانت‌گیرنده؛ در غیر آن فهرست نام‌های مشابه */
+    /** نمبر اساس یا کد کارمند دقیق ← مستقیم صفحه‌ی امانت‌گیرنده؛ در غیر آن فهرست نام‌های مشابه */
     public function lookup(Request $request): RedirectResponse
     {
         $find = trim(Digits::toLatin((string) $request->query('find')));
@@ -90,6 +90,10 @@ class LoanController extends Controller
         $student = Student::where('admission_no', $find)->first();
         if ($student) {
             return redirect()->route('library.borrowers.student', $student);
+        }
+        $staff = Staff::where('staff_no', $find)->first();
+        if ($staff) {
+            return redirect()->route('library.borrowers.staff', $staff);
         }
 
         return redirect()->route('library.loans.index', ['find' => $find]);
@@ -243,7 +247,7 @@ class LoanController extends Controller
             $q->where(fn (Builder $w) => $w
                 ->whereHas('copy', fn ($c) => $c->where('accession_no', $word)->orWhereHas('book', fn ($b) => PersianText::whereMatches($b, ['title', 'author'], $word)))
                 ->orWhereHas('student', fn ($s) => PersianText::whereMatches($s, ['first_name', 'last_name', 'father_name'], $word, exact: ['admission_no']))
-                ->orWhereHas('staff', fn ($s) => PersianText::whereMatches($s, ['first_name', 'last_name', 'father_name'], $word)));
+                ->orWhereHas('staff', fn ($s) => PersianText::whereMatches($s, ['first_name', 'last_name', 'father_name'], $word, exact: ['staff_no'])));
         }
 
         return $q;

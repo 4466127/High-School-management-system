@@ -69,6 +69,17 @@
         </div>
 
         <div class="card form-section mb-3">
+            <div class="card-header"><i class="fa-solid fa-hashtag" aria-hidden="true"></i> {{ __('school.section_numbers') }}</div>
+            <div class="card-body">
+                <div class="row">
+                    <x-form.select class="col-md-4 mb-2" name="number_format" :label="__('school.number_format')" :options="__('school.number_formats')"
+                                   :value="\App\Support\SchoolNumber::format($values['number_format'])" required />
+                </div>
+                <p class="form-text mb-0">{{ __('school.numbers_hint') }}</p>
+            </div>
+        </div>
+
+        <div class="card form-section mb-3">
             <div class="card-header"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ __('school.section_finance') }}</div>
             <div class="card-body">
                 <div class="form-check form-switch mb-1">

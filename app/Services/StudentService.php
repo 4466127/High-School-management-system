@@ -7,6 +7,7 @@ use App\Models\Guardian;
 use App\Models\Student;
 use App\Support\ModelChanges;
 use App\Support\PrivateFiles;
+use App\Support\SchoolNumber;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +18,10 @@ class StudentService
 {
     private const PHOTO_DIR = 'students/photos';
 
-    public function __construct(private readonly ActivityLogger $logger) {}
+    public function __construct(
+        private readonly ActivityLogger $logger,
+        private readonly NumberingService $numbers,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  فیلدهای Student (تاریخ‌ها میلادی)
@@ -30,7 +34,7 @@ class StudentService
         try {
             return DB::transaction(function () use ($data, $storedPhoto, $guardian) {
                 $student = new Student($data);
-                $student->admission_no = ($data['admission_no'] ?? '') !== '' ? $data['admission_no'] : $this->nextAdmissionNo();
+                $student->admission_no = ($data['admission_no'] ?? '') !== '' ? $data['admission_no'] : $this->nextAdmissionNo($data['admission_date'] ?? null);
                 $student->status = StudentStatus::Active;
                 $student->photo_path = $storedPhoto;
                 $student->save();
@@ -199,14 +203,15 @@ class StudentService
         });
     }
 
-    /** نمبر اساس بعدی: بزرگ‌ترین نمبر عددی + ۱ (پرونده‌های حذف‌شده هم حساب می‌شوند). */
-    public function nextAdmissionNo(): string
+    /** شکل خودکار «سال + مسلسل» روشن است؟ (برای توضیح زیر خانه) */
+    public function yearlyNumbers(): bool
     {
-        $max = DB::table('students')
-            ->whereRaw("admission_no REGEXP '^[0-9]+$'")
-            ->lockForUpdate()
-            ->max(DB::raw('CAST(admission_no AS UNSIGNED)'));
+        return $this->numbers->format() === SchoolNumber::YEARLY;
+    }
 
-        return (string) (((int) $max) + 1);
+    /** نمبر اساس بعدی (شکل از تنظیم `number_format`؛ سالانه = سال شمولیت + مسلسل). پرونده‌های حذف‌شده هم حساب می‌شوند. */
+    public function nextAdmissionNo(\DateTimeInterface|string|null $admissionDate = null): string
+    {
+        return $this->numbers->nextAdmissionNo($admissionDate);
     }
 }

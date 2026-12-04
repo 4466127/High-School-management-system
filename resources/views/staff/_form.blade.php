@@ -17,6 +17,12 @@
     <div class="card-header"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> {{ __('staff.section_job') }}</div>
     <div class="card-body">
         <div class="row">
+            @php($creating = ! $member->exists)
+            <x-form.input class="col-md-3 mb-3" name="staff_no" :label="__('staff.staff_no')" :value="$member->staff_no" maxlength="30" ltr
+                          :placeholder="$creating ? __('staff.ph.staff_no_auto') : __('staff.ph.staff_no')"
+                          :help="$creating ? __(($yearlyNumbers ?? false) ? 'staff.staff_no_auto_yearly' : 'staff.staff_no_auto', ['no' => \App\Support\Digits::toPersian($nextStaffNo ?? '')]) : __('staff.help.staff_no')" />
+            <x-form.input class="col-md-3 mb-3" name="official_code" :label="__('staff.official_code')" :value="$member->official_code" maxlength="50" ltr
+                          :placeholder="__('staff.ph.official_code')" :help="__('staff.help.official_code')" />
             <x-form.select class="col-md-3 mb-3" name="staff_type" :label="__('staff.staff_type')" :options="\App\Enums\StaffType::options()" :value="$member->staff_type" required />
             <x-form.input class="col-md-3 mb-3" name="position" :label="__('staff.position')" :value="$member->position" maxlength="150" :placeholder="__('staff.ph.position')" />
             <x-jalali-date class="col-md-3 mb-3" name="hire_date" :label="__('staff.hire_date')" :value="$member->hire_date" />

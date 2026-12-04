@@ -119,6 +119,7 @@ class StudentController extends Controller
         return view('students.create', [
             'student' => new Student(['admission_date' => now()]),
             'nextAdmissionNo' => $this->students->nextAdmissionNo(),
+            'yearlyNumbers' => $this->students->yearlyNumbers(),
         ]);
     }
 

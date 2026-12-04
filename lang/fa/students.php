@@ -20,6 +20,7 @@ return [
 
     'admission_no' => 'نمبر اساس',
     'admission_no_auto' => 'اگر خالی بماند، خودکار: :no',
+    'admission_no_auto_yearly' => 'اگر خالی بماند، خودکار: :no (سه رقم اول سال شمولیت، بعد مسلسل همان سال)',
     'admission_no_format' => 'نمبر اساس فقط می‌تواند عدد، حروف انگلیسی، خط تیره یا / داشته باشد.',
     'full_name' => 'نام کامل',
     'first_name' => 'نام',
@@ -115,7 +116,7 @@ return [
     // متن راهنمای داخل خانه‌ها (placeholder)
     'ph' => [
         'admission_no_auto' => 'خالی بگذارید تا خودکار گذاشته شود',
-        'admission_no' => 'مثلاً ۱۰۲۵',
+        'admission_no' => 'مثلاً ۴۰۵۰۰۱',
         'first_name' => 'مثلاً احمد',
         'last_name' => 'مثلاً کریمی',
         'father_name' => 'مثلاً عبدالله',

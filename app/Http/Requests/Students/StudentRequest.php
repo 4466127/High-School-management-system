@@ -16,6 +16,9 @@ class StudentRequest extends FormRequest
 
     public const PHONE_REGEX = '/^[0-9+\-\s()]{6,30}$/';
 
+    /** نمبر اساس و کد کارمند: عدد، حروف انگلیسی، خط تیره یا / */
+    public const NUMBER_REGEX = '/^[A-Za-z0-9\-\/]+$/';
+
     public function authorize(): bool
     {
         $student = $this->route('student');
@@ -41,7 +44,7 @@ class StudentRequest extends FormRequest
         $creating = ! $student instanceof Student;
 
         return [
-            'admission_no' => [$creating ? 'nullable' : 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\/]+$/',
+            'admission_no' => [$creating ? 'nullable' : 'required', 'string', 'max:30', 'regex:'.StudentRequest::NUMBER_REGEX,
                 Rule::unique('students', 'admission_no')->ignore($student)],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],

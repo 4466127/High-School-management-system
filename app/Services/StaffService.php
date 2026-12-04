@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\StaffWorkHistory;
 use App\Support\ModelChanges;
 use App\Support\PrivateFiles;
+use App\Support\SchoolNumber;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -14,7 +15,10 @@ class StaffService
 {
     private const PHOTO_DIR = 'staff/photos';
 
-    public function __construct(private readonly ActivityLogger $logger) {}
+    public function __construct(
+        private readonly ActivityLogger $logger,
+        private readonly NumberingService $numbers,
+    ) {}
 
     public function create(array $data, ?UploadedFile $photo = null): Staff
     {
@@ -23,11 +27,13 @@ class StaffService
         try {
             return DB::transaction(function () use ($data, $storedPhoto) {
                 $staff = new Staff($data);
+                $staff->staff_no = ($data['staff_no'] ?? '') !== '' ? $data['staff_no'] : $this->numbers->nextStaffNo($data['hire_date'] ?? null);
                 $staff->employment_status = EmploymentStatus::Active;
                 $staff->photo_path = $storedPhoto;
                 $staff->save();
 
-                $this->logger->log('staff.created', $staff, $staff->full_name.' — '.$staff->staff_type->label());
+                $this->logger->log('staff.created', $staff, $staff->full_name.' — '.$staff->staff_type->label().' — '.$staff->staff_no,
+                    new: ['staff_no' => $staff->staff_no, 'name' => $staff->full_name]);
 
                 return $staff;
             });
@@ -120,5 +126,17 @@ class StaffService
             $this->logger->log('staff.work_history_removed', $staff, $staff->full_name.' — '.$entry->title,
                 old: ['title' => $entry->title, 'organization' => $entry->organization]);
         });
+    }
+
+    /** شکل خودکار «سال + مسلسل» روشن است؟ (برای توضیح زیر خانه) */
+    public function yearlyNumbers(): bool
+    {
+        return $this->numbers->format() === SchoolNumber::YEARLY;
+    }
+
+    /** کد کارمند بعدی (شکل از تنظیم `number_format`؛ سالانه = سال تقرر + مسلسل) */
+    public function nextStaffNo(\DateTimeInterface|string|null $hireDate = null): string
+    {
+        return $this->numbers->nextStaffNo($hireDate);
     }
 }

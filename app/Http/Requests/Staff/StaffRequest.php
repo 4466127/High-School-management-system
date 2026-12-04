@@ -21,9 +21,24 @@ class StaffRequest extends FormRequest
         return ['hire_date'];
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'staff_no' => trim((string) $this->input('staff_no')),
+            'official_code' => trim((string) $this->input('official_code')),
+        ]);
+    }
+
     public function rules(): array
     {
+        $member = $this->route('staff');
+        $creating = ! $member instanceof Staff;
+
         return [
+            // کد کارمند: هنگام ثبت خالی = خودکار (سال تقرر + مسلسل)؛ هنگام ویرایش خالی = همان کد قبلی می‌ماند
+            'staff_no' => ['nullable', 'string', 'max:30', 'regex:'.StudentRequest::NUMBER_REGEX,
+                Rule::unique('staff', 'staff_no')->ignore($creating ? null : $member)],
+            'official_code' => ['nullable', 'string', 'max:50'],
             'staff_type' => ['required', Rule::enum(StaffType::class)],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
@@ -43,7 +58,13 @@ class StaffRequest extends FormRequest
 
     public function staffData(): array
     {
-        return collect($this->validated())->only((new Staff)->getFillable())->all();
+        $data = collect($this->validated())->only((new Staff)->getFillable())->all();
+        if (($data['staff_no'] ?? '') === '') {
+            unset($data['staff_no']);
+        }
+        $data['official_code'] = ($data['official_code'] ?? '') !== '' ? $data['official_code'] : null;
+
+        return $data;
     }
 
     public function attributes(): array
@@ -53,6 +74,6 @@ class StaffRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['phone.regex' => __('validation.phone')];
+        return ['phone.regex' => __('validation.phone'), 'staff_no.regex' => __('staff.staff_no_format')];
     }
 }

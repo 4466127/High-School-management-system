@@ -211,7 +211,7 @@ class ImportService
         $validator = Validator::make($data + [
             'guardian_name' => $v['guardian_name'] ?? '', 'guardian_relation' => $v['guardian_relation'] ?? '', 'guardian_phone' => $v['guardian_phone'] ?? '',
         ], [
-            'admission_no' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\/]+$/', Rule::unique('students', 'admission_no')],
+            'admission_no' => ['nullable', 'string', 'max:30', 'regex:'.StudentRequest::NUMBER_REGEX, Rule::unique('students', 'admission_no')],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
             'father_name' => ['required', 'string', 'max:100'],
@@ -564,6 +564,7 @@ class ImportService
         }
 
         $data = [
+            'staff_no' => $v['staff_no'] ?? '',
             'staff_type' => $type?->value,
             'first_name' => $v['first_name'] ?? '',
             'last_name' => ($v['last_name'] ?? '') ?: null,
@@ -578,6 +579,7 @@ class ImportService
         ];
 
         $validator = Validator::make($data, [
+            'staff_no' => ['nullable', 'string', 'max:30', 'regex:'.StudentRequest::NUMBER_REGEX, Rule::unique('staff', 'staff_no')],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
             'father_name' => ['nullable', 'string', 'max:100'],
@@ -586,8 +588,20 @@ class ImportService
             'position' => ['nullable', 'string', 'max:150'],
             'hire_date' => ['nullable', new ValidJalaliDate(notFuture: true)],
             'address' => ['nullable', 'string', 'max:500'],
-        ], ['phone.regex' => __('validation.phone')], __('import.attributes'));
+        ], [
+            'phone.regex' => __('validation.phone'),
+            'staff_no.regex' => __('staff.staff_no_format'),
+            'staff_no.unique' => __('import.staff_no_taken'),
+        ], __('import.attributes'));
         $errors = array_values(array_unique(array_merge($errors, $validator->errors()->all())));
+
+        // کد کارمند تکراری در خود فایل
+        if ($data['staff_no'] !== '') {
+            if (isset($seen['no'][$data['staff_no']])) {
+                $errors[] = __('import.duplicate_in_file', ['line' => Digits::toPersian((string) $seen['no'][$data['staff_no']])]);
+            }
+            $seen['no'][$data['staff_no']] = $line;
+        }
 
         $status = $errors === [] ? 'ok' : 'error';
         if ($status === 'ok') {
@@ -658,7 +672,7 @@ class ImportService
     private function clean(string $key, string $value): string
     {
         $value = trim(preg_replace('/\s+/u', ' ', PersianText::normalize($value)) ?? '');
-        if (in_array($key, ['admission_no', 'phone', 'guardian_phone', 'tazkira_no', 'birth_date', 'admission_date', 'hire_date',
+        if (in_array($key, ['admission_no', 'staff_no', 'phone', 'guardian_phone', 'tazkira_no', 'birth_date', 'admission_date', 'hire_date',
             'graduation_year', 'left_on', 'certificate_date', 'avg_10', 'avg_11', 'avg_12', 'publish_year', 'pages', 'copies', 'accession_start', 'price', 'acquired_on', 'isbn', 'quantity', 'min_quantity', 'unit_price', 'expires_on', 'code'], true)) {
             $value = Digits::toLatin($value);
         }

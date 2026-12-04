@@ -46,7 +46,11 @@ class StaffController extends Controller
 
     public function create(): View
     {
-        return view('staff.create', ['member' => new Staff(['staff_type' => StaffType::Teacher])]);
+        return view('staff.create', [
+            'member' => new Staff(['staff_type' => StaffType::Teacher]),
+            'nextStaffNo' => $this->staffService->nextStaffNo(),
+            'yearlyNumbers' => $this->staffService->yearlyNumbers(),
+        ]);
     }
 
     public function store(StaffRequest $request): RedirectResponse

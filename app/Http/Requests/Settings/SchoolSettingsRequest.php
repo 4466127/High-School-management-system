@@ -4,6 +4,7 @@ namespace App\Http\Requests\Settings;
 
 use App\Enums\SchoolType;
 use App\Http\Requests\Students\StudentRequest;
+use App\Support\SchoolNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +20,7 @@ class SchoolSettingsRequest extends FormRequest
             'remove_logo' => $this->boolean('remove_logo'),
             'letter_show_stamp' => $this->boolean('letter_show_stamp'),
             'official_logos' => $this->boolean('official_logos'),
+            'number_format' => $this->input('number_format') ?: SchoolNumber::YEARLY,
             'weekly_holidays' => array_values((array) $this->input('weekly_holidays', [])),
         ]);
     }
@@ -42,6 +44,7 @@ class SchoolSettingsRequest extends FormRequest
             'letter_signature_1' => ['nullable', 'string', 'max:100'],
             'letter_signature_2' => ['nullable', 'string', 'max:100'],
             'letter_show_stamp' => ['boolean'],
+            'number_format' => ['required', Rule::in(SchoolNumber::FORMATS)],
             'official_logos' => ['boolean'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
             'remove_logo' => ['boolean'],

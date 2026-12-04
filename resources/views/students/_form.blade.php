@@ -11,7 +11,7 @@
             <x-form.input class="col-md-3 mb-3" name="admission_no" :label="__('students.admission_no')" :value="$student->admission_no"
                           :required="! $creating" ltr maxlength="30"
                           :placeholder="$creating ? __('students.ph.admission_no_auto') : __('students.ph.admission_no')"
-                          :help="$creating ? __('students.admission_no_auto', ['no' => \App\Support\Digits::toPersian($nextAdmissionNo)]) : null" />
+                          :help="$creating ? __(($yearlyNumbers ?? false) ? 'students.admission_no_auto_yearly' : 'students.admission_no_auto', ['no' => \App\Support\Digits::toPersian($nextAdmissionNo)]) : null" />
             <x-form.input class="col-md-3 mb-3" name="first_name" :label="__('students.first_name')" :value="$student->first_name" required maxlength="100"
                           :placeholder="__('students.ph.first_name')" :help="__('students.help.first_name')" />
             <x-form.input class="col-md-3 mb-3" name="last_name" :label="__('students.last_name')" :value="$student->last_name" maxlength="100"

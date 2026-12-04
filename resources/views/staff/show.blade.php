@@ -6,7 +6,8 @@
             <x-avatar :src="$member->photo_path ? route('staff.photo', $member) : null" size="84" :alt="$member->full_name" />
             <div class="flex-grow-1">
                 <h1 class="h4 fw-bold mb-1">{{ $member->full_name }}</h1>
-                <div class="text-secondary">{{ $member->staff_type->label() }}@if ($member->position) · {{ $member->position }}@endif</div>
+                <div class="text-secondary">{{ $member->staff_type->label() }}@if ($member->position) · {{ $member->position }}@endif
+                    @if ($member->staff_no) · {{ __('staff.staff_no') }}: <span>@fa($member->staff_no)</span>@endif</div>
                 <div class="mt-1">
                     @if ($member->trashed())
                         <span class="badge text-bg-danger">{{ __('students.deleted_badge') }}</span>
@@ -43,6 +44,10 @@
             <div class="card h-100">
                 <div class="card-body">
                     <dl class="row mb-0 info-list">
+                        <dt class="col-sm-4">{{ __('staff.staff_no') }}</dt><dd class="col-sm-8">@fa($member->staff_no ?? '—')</dd>
+                        @if ($member->official_code)
+                            <dt class="col-sm-4">{{ __('staff.official_code') }}</dt><dd class="col-sm-8"><span dir="ltr">{{ $member->official_code }}</span></dd>
+                        @endif
                         <dt class="col-sm-4">{{ __('staff.father_name') }}</dt><dd class="col-sm-8">{{ $member->father_name ?: '—' }}</dd>
                         <dt class="col-sm-4">{{ __('staff.gender') }}</dt><dd class="col-sm-8">{{ $member->gender->staffLabel() }}</dd>
                         <dt class="col-sm-4">{{ __('staff.phone') }}</dt><dd class="col-sm-8"><span dir="ltr">{{ $member->phone ?: '—' }}</span></dd>

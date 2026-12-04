@@ -32,7 +32,7 @@ class FormerStudentRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'admission_no' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\/]+$/', Rule::unique('students', 'admission_no')],
+            'admission_no' => ['nullable', 'string', 'max:30', 'regex:'.StudentRequest::NUMBER_REGEX, Rule::unique('students', 'admission_no')],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
             'father_name' => ['required', 'string', 'max:100'],

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** معلم یا کارمند (یک جدول برای همه؛ نوع در staff_type). */
 #[Fillable([
-    'staff_type', 'first_name', 'last_name', 'father_name', 'gender', 'phone', 'education',
+    'staff_no', 'official_code', 'staff_type', 'first_name', 'last_name', 'father_name', 'gender', 'phone', 'education',
     'specialization', 'address', 'hire_date', 'position', 'notes',
 ])]
 class Staff extends Model
@@ -75,6 +75,6 @@ class Staff extends Model
 
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
-        return PersianText::whereMatches($query, ['first_name', 'last_name', 'father_name', 'phone', 'specialization', 'position'], $term);
+        return PersianText::whereMatches($query, ['first_name', 'last_name', 'father_name', 'phone', 'specialization', 'position', 'staff_no', 'official_code'], $term);
     }
 }
