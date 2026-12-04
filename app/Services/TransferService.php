@@ -33,7 +33,8 @@ class TransferService
      */
     public function transferOut(Student $student, array $data, User $user): StudentTransfer
     {
-        if ($student->trashed() || ! in_array($student->status, [StudentStatus::Active, StudentStatus::Inactive], true)) {
+        $recordOnly = $this->missingOutRecord($student);
+        if ($student->trashed() || (! $recordOnly && ! in_array($student->status, [StudentStatus::Active, StudentStatus::Inactive], true))) {
             throw ValidationException::withMessages(['other_school' => __('transfers.cannot_transfer', ['status' => $student->status->label()])]);
         }
         $outstanding = $this->records->outstandingCents($student);
@@ -41,18 +42,25 @@ class TransferService
             throw ValidationException::withMessages(['clearance_confirmed' => __('transfers.clearance_required', ['amount' => StudentRecordService::money($outstanding)])]);
         }
 
-        return DB::transaction(function () use ($student, $data, $user, $outstanding) {
-            $enrollment = Enrollment::query()
-                ->where('student_id', $student->id)
-                ->where('academic_year_id', AcademicYear::current()?->id ?? 0)
-                ->where('status', EnrollmentStatus::Active)
-                ->lockForUpdate()
-                ->first();
-
+        return DB::transaction(function () use ($student, $data, $user, $outstanding, $recordOnly) {
             $reason = __('transfers.leave_reason', ['school' => $data['other_school']]).' — '.$data['reason'];
-            if ($enrollment) {
-                $this->enrollments->leave($enrollment, EnrollmentStatus::Transferred, $data['transfer_date'], mb_substr($reason, 0, 500));
+            if ($recordOnly) {
+                // قبلاً «منتقل» علامت شده (خروج از صنف در نسخه‌های قبل): فقط معلومات انتقال ثبت می‌شود؛
+                // شمولیت و وضعیت همان‌طور می‌ماند.
+                $enrollment = Enrollment::query()->where('student_id', $student->id)
+                    ->where('status', EnrollmentStatus::Transferred)->latest('left_on')->latest('id')->first();
             } else {
+                $enrollment = Enrollment::query()
+                    ->where('student_id', $student->id)
+                    ->where('academic_year_id', AcademicYear::current()?->id ?? 0)
+                    ->where('status', EnrollmentStatus::Active)
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            if (! $recordOnly && $enrollment) {
+                $this->enrollments->leave($enrollment, EnrollmentStatus::Transferred, $data['transfer_date'], mb_substr($reason, 0, 500));
+            } elseif (! $recordOnly) {
                 $student->forceFill(['status' => StudentStatus::Transferred, 'status_reason' => mb_substr($reason, 0, 500), 'status_changed_on' => $data['transfer_date']])->save();
             }
 
@@ -69,7 +77,7 @@ class TransferService
             $this->logger->log('student.transfer_out', $student, $student->full_name.' ← '.$transfer->other_school, new: [
                 'school' => $transfer->other_school, 'date' => $transfer->transfer_date->toDateString(),
                 'outstanding' => Money::format($transfer->outstanding_balance),
-            ], user: $user);
+            ] + ($recordOnly ? ['recorded_later' => '1'] : []), user: $user);
 
             return $transfer;
         });
@@ -119,6 +127,25 @@ class TransferService
             $transfer->forceFill(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $user->id, 'cancel_reason' => $reason])->save();
             $this->logger->log('student.transfer_cancelled', $student, $student->full_name.' — '.$reason, ['school' => $transfer->other_school], ['status' => 'cancelled'], $user);
         });
+    }
+
+    /**
+     * دانش‌آموز «منتقل‌شده» که انتقال صادره‌ی ثبت‌شده (باطل‌نشده) ندارد — پیش از 2.3.1 «خروج از صنف ← انتقال»
+     * فقط وضعیت را عوض می‌کرد و در فهرست «انتقال میان مکاتب» نمی‌آمد. فورم انتقال معلومات آن را کامل می‌کند.
+     */
+    public function missingOutRecord(Student $student): bool
+    {
+        return $student->status === StudentStatus::Transferred && ! $student->trashed()
+            && ! StudentTransfer::where('student_id', $student->id)->where('direction', TransferDirection::Out)->where('status', '!=', 'cancelled')->exists();
+    }
+
+    /** همه‌ی دانش‌آموزان «منتقل‌شده» بی انتقال ثبت‌شده (برای هشدار در فهرست انتقال‌ها) */
+    public function studentsMissingRecord()
+    {
+        return Student::query()
+            ->where('status', StudentStatus::Transferred)
+            ->whereDoesntHave('transfers', fn ($q) => $q->where('direction', TransferDirection::Out)->where('status', '!=', 'cancelled'))
+            ->orderByDesc('status_changed_on')->orderBy('id');
     }
 
     /** مشخصات سند فراغت (فقط برای فارغ‌ها) */

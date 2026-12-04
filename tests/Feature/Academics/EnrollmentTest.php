@@ -73,21 +73,26 @@ class EnrollmentTest extends TestCase
         $this->actingAs($this->office)->patch("/students/{$student->id}/enrollment/move", ['section_id' => $otherYearSection->id])->assertSessionHasErrors('section_id');
     }
 
-    public function test_transfer_and_drop_out_then_return(): void
+    public function test_drop_out_then_return_and_transfer_needs_the_transfer_form(): void
     {
         $section = $this->makeSection($this->makeYear());
         $student = Student::factory()->create();
         $this->actingAs($this->office)->post("/students/{$student->id}/enrollment", ['section_id' => $section->id]);
 
-        $this->actingAs($this->office)->patch("/students/{$student->id}/enrollment/leave", ['status' => 'transferred'])->assertSessionHasErrors('reason');
-        $this->actingAs($this->office)->patch("/students/{$student->id}/enrollment/leave", ['status' => 'transferred', 'reason' => 'انتقال به لیسه‌ی دیگر', 'date' => '1405/06/01'])
+        // انتقال به مکتب دیگر از «خروج از صنف» ثبت نمی‌شود (2.3.1): فورم انتقال تا معلومات و مکتوب ثبت شود
+        $this->actingAs($this->office)->patch("/students/{$student->id}/enrollment/leave", ['status' => 'transferred', 'reason' => 'انتقال'])
+            ->assertSessionHasErrors('status');
+        $this->assertSame(StudentStatus::Active, $student->fresh()->status);
+
+        $this->actingAs($this->office)->patch("/students/{$student->id}/enrollment/leave", ['status' => 'dropped'])->assertSessionHasErrors('reason');
+        $this->actingAs($this->office)->patch("/students/{$student->id}/enrollment/leave", ['status' => 'dropped', 'reason' => 'سفر خانواده', 'date' => '1405/06/01'])
             ->assertRedirect();
 
         $enrollment = $student->enrollments()->first();
-        $this->assertSame(EnrollmentStatus::Transferred, $enrollment->status);
+        $this->assertSame(EnrollmentStatus::Dropped, $enrollment->status);
         $this->assertSame('2026-08-23', $enrollment->left_on->toDateString());
-        $this->assertSame(StudentStatus::Transferred, $student->fresh()->status);
-        $this->assertDatabaseHas('activity_logs', ['action' => 'student.transferred', 'subject_id' => $student->id]);
+        $this->assertSame(StudentStatus::Dropped, $student->fresh()->status);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'student.dropped', 'subject_id' => $student->id]);
 
         // برگشت در همان سال: همان سطر دوباره فعال می‌شود
         $this->actingAs($this->office)->post("/students/{$student->id}/enrollment", ['section_id' => $section->id])->assertRedirect();

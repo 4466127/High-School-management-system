@@ -11,6 +11,7 @@ use App\Models\Mark;
 use App\Models\Setting;
 use App\Models\StudentDocument;
 use App\Models\StudentTransfer;
+use App\Services\EnrollmentService;
 use App\Services\FinanceService;
 use Database\Seeders\LetterTemplateSeeder;
 use Illuminate\Http\UploadedFile;
@@ -96,6 +97,36 @@ class StudentRecordsTest extends ExamTestCase
             ->assertOk()->assertSee('لیسه‌ی مقصد آزمایشی')->assertDontSee('{other_school}');
 
         // دانش‌آموز منتقل‌شده دوباره منتقل نمی‌شود
+        $this->actingAs($this->principal)->post(route('student-transfers.out.store', $student), $this->outPayload())->assertSessionHasErrors('other_school');
+        $this->assertSame(1, StudentTransfer::count());
+    }
+
+    public function test_transferred_without_record_is_listed_and_completed_by_the_form(): void
+    {
+        // نسخه‌های قبل: «خروج از صنف ← انتقال» فقط وضعیت را عوض می‌کرد و انتقال ثبت نمی‌شد
+        $enrollment = $this->students[1];
+        $student = $enrollment->student;
+        app(EnrollmentService::class)->leave($enrollment, EnrollmentStatus::Transferred, '2026-11-10', 'انتقال به لیسه‌ی دیگر');
+
+        $this->actingAs($this->principal)->get(route('student-transfers.index'))->assertOk()
+            ->assertSee(__('transfers.missing_record'))->assertSee($student->full_name);
+        $this->actingAs($this->principal)->get(route('students.show', $student))->assertOk()->assertSee(__('transfers.missing_record'));
+        $this->actingAs($this->principal)->get(route('student-transfers.out.create', $student))->assertOk()
+            ->assertSee(__('transfers.record_only_effect'))->assertSee('۱۴۰۵/۰۸/۱۹');
+
+        $this->actingAs($this->principal)->post(route('student-transfers.out.store', $student), $this->outPayload(['transfer_date' => '1405/08/19']))
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $transfer = StudentTransfer::latest('id')->firstOrFail();
+        $this->assertSame($enrollment->id, $transfer->enrollment_id);
+        $this->assertSame('2026-11-10', $transfer->transfer_date->toDateString());
+        $this->assertSame(EnrollmentStatus::Transferred, $enrollment->fresh()->status);
+        $this->assertSame('2026-11-10', $enrollment->fresh()->left_on->toDateString());
+        $this->assertSame(StudentStatus::Transferred, $student->fresh()->status);
+
+        $this->actingAs($this->principal)->get(route('student-transfers.index'))->assertOk()
+            ->assertDontSee(__('transfers.missing_record'))->assertSee('لیسه‌ی مقصد آزمایشی');
+        // دوباره ثبت نمی‌شود
         $this->actingAs($this->principal)->post(route('student-transfers.out.store', $student), $this->outPayload())->assertSessionHasErrors('other_school');
         $this->assertSame(1, StudentTransfer::count());
     }

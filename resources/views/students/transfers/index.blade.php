@@ -9,6 +9,24 @@
     </div>
     <div class="alert alert-light border small"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ __('transfers.hint') }}</div>
 
+    @if ($missingCount > 0)
+        <div class="card border-warning mb-3">
+            <div class="card-header bg-warning-subtle fw-medium"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ __('transfers.missing_title', ['count' => \App\Support\Digits::toPersian((string) $missingCount)]) }}</div>
+            <div class="card-body">
+                <p class="small text-secondary mb-2">{{ __('transfers.missing_hint') }}</p>
+                <ul class="list-group list-group-flush">
+                    @foreach ($missing as $s)
+                        <li class="list-group-item d-flex flex-wrap align-items-center gap-2 px-0">
+                            <span class="flex-grow-1"><a href="{{ route('students.show', $s) }}">{{ $s->full_name }}</a>
+                                <span class="small text-secondary">{{ __('students.father_name') }}: {{ $s->father_name }} · @fa($s->admission_no)@if ($s->status_changed_on) · @jdate($s->status_changed_on)@endif</span></span>
+                            <a href="{{ route('student-transfers.out.create', $s) }}" class="btn btn-sm btn-warning"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ __('transfers.missing_record') }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
     <form method="GET" class="card card-body mb-3">
         <div class="row g-2 align-items-end">
             <div class="col-md-4"><label for="t-q" class="form-label">{{ __('app.search') }}</label><input type="search" id="t-q" name="q" value="{{ $filters['q'] }}" class="form-control"></div>

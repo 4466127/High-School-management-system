@@ -148,6 +148,7 @@
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         @if ($currentEnrollment)
                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#moveModal"><i class="fa-solid fa-right-left" aria-hidden="true"></i> {{ __('academics.move') }}</button>
+                            <a href="{{ route('student-transfers.out.create', $student) }}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> {{ __('students.transfer_out') }}</a>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#leaveModal"><i class="fa-solid fa-door-open" aria-hidden="true"></i> {{ __('academics.leave') }}</button>
                         @elseif (in_array($student->status, [\App\Enums\StudentStatus::Active, \App\Enums\StudentStatus::Transferred, \App\Enums\StudentStatus::Dropped], true)
                                  && (! $yearEnrollment || in_array($yearEnrollment->status, [\App\Enums\EnrollmentStatus::Transferred, \App\Enums\EnrollmentStatus::Dropped], true)))
@@ -163,6 +164,8 @@
                     <a href="{{ route('student-transfers.package', $student) }}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-file-export" aria-hidden="true"></i> {{ __('students.record_file') }}</a>
                     @if (in_array($student->status, [\App\Enums\StudentStatus::Active, \App\Enums\StudentStatus::Inactive], true) && ! $student->trashed())
                         <a href="{{ route('student-transfers.out.create', $student) }}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> {{ __('students.transfer_out') }}</a>
+                    @elseif ($student->status === \App\Enums\StudentStatus::Transferred && ! $student->trashed() && ! $transfers->contains(fn ($t) => $t->isOut() && ! $t->isCancelled()))
+                        <a href="{{ route('student-transfers.out.create', $student) }}" class="btn btn-sm btn-warning"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{ __('transfers.missing_record') }}</a>
                     @endif
                     @unless ($student->trashed())
                         <a href="{{ route('student-transfers.in.create', $student) }}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> {{ __('students.transfer_in') }}</a>
@@ -285,7 +288,9 @@
                     <x-form.textarea name="reason" :label="__('academics.leave_reason')" rows="2" maxlength="500" :use-old="old('_modal') === 'moveModal'" />
                 </x-modal-form>
                 <x-modal-form id="leaveModal" :title="__('academics.leave_title')" :action="route('students.enrollment.leave', $student)" method="PATCH" :submit="__('app.save')" submit-class="btn-secondary">
-                    <x-form.select name="status" :label="__('academics.leave_type')" :options="['transferred' => __('academics.leave_transfer'), 'dropped' => __('academics.leave_drop')]" required />
+                    <input type="hidden" name="status" value="dropped">
+                    <p class="small text-secondary">{{ __('academics.leave_transfer_hint') }}
+                        <a href="{{ route('student-transfers.out.create', $student) }}">{{ __('students.transfer_out') }}</a></p>
                     <x-form.textarea name="reason" :label="__('academics.leave_reason')" rows="2" required maxlength="500" :placeholder="__('academics.leave_reason_ph')" :use-old="old('_modal') === 'leaveModal'" />
                     <x-jalali-date name="date" :label="__('academics.date')" :value="now()" :use-old="old('_modal') === 'leaveModal'" />
                 </x-modal-form>

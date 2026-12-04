@@ -30,7 +30,8 @@ class EnrollmentRequest extends FormRequest
     {
         return match ($this->route()->getName()) {
             'students.enrollment.leave' => [
-                'status' => ['required', Rule::in([EnrollmentStatus::Transferred->value, EnrollmentStatus::Dropped->value])],
+                // انتقال به مکتب دیگر فقط از TransferService (فورم انتقال) تا معلومات و مکتوب انتقال ثبت شود (2.3.1)
+                'status' => ['required', Rule::in([EnrollmentStatus::Dropped->value])],
                 'reason' => ['required', 'string', 'max:500'],
                 'date' => ['nullable', new ValidJalaliDate(notFuture: true)],
             ],
@@ -43,6 +44,11 @@ class EnrollmentRequest extends FormRequest
                 'date' => ['nullable', new ValidJalaliDate(notFuture: true)],
             ],
         };
+    }
+
+    public function messages(): array
+    {
+        return ['status.in' => __('academics.leave_transfer_use_form')];
     }
 
     public function attributes(): array

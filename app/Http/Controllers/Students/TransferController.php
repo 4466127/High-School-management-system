@@ -35,9 +35,14 @@ class TransferController extends Controller
 
     public function index(Request $request): View
     {
+        $missing = $this->transfers->studentsMissingRecord();
+
         return view('students.transfers.index', [
             'transfers' => $this->query($request)->with('student')->paginate(Paging::size())->withQueryString(),
             'filters' => $this->filters($request),
+            // «منتقل‌شده» بی معلومات انتقال (خروج از صنف در نسخه‌های قبل) — هشدار و دکمه‌ی ثبت
+            'missing' => (clone $missing)->limit(50)->get(),
+            'missingCount' => $missing->count(),
         ]);
     }
 
@@ -65,6 +70,7 @@ class TransferController extends Controller
         return view('students.transfers.form', [
             'student' => $student,
             'incoming' => $incoming,
+            'recordOnly' => ! $incoming && $this->transfers->missingOutRecord($student),
             'enrollment' => $enrollment,
             'outstanding' => $incoming ? 0 : $this->records->outstandingCents($student),
             // کتاب‌های امانت کتابخانه (مرحله‌ی ۱۷) — فقط هشدار
