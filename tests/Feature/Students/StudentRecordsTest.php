@@ -85,6 +85,9 @@ class StudentRecordsTest extends ExamTestCase
         $this->assertSame(StudentStatus::Transferred, $student->fresh()->status);
         $this->assertSame(1, Mark::where('enrollment_id', $enrollment->id)->count());
         $this->assertTrue(ActivityLog::where('action', 'student.transfer_out')->exists());
+        // در فهرست «انتقال میان مکاتب» دیده می‌شود
+        $this->actingAs($this->principal)->get(route('student-transfers.index'))->assertOk()
+            ->assertSee($student->full_name)->assertSee('لیسه‌ی مقصد آزمایشی')->assertDontSee(__('transfers.none'));
 
         // سند انتقال
         $this->actingAs($this->principal)->get(route('student-transfers.record', [$student, 'transfer' => $transfer->id]))
